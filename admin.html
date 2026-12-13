@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TSK SALTS – Website editor</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#fff;color:#0d1b2e;margin:0;padding:2rem 5vw;max-width:1100px}
+h1{color:#0077ff;margin:0 0 .3rem}h2{margin:2rem 0 1rem;border-bottom:2px solid #eef6ff;padding-bottom:.4rem}
+p.note{color:#5b6b80;margin:0 0 1rem}
+label{display:block;font-size:.8rem;font-weight:600;color:#5b6b80;margin-top:.5rem}
+input,select,textarea{width:100%;box-sizing:border-box;padding:.55rem;border:1px solid #dbe6f3;border-radius:8px;font:inherit}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.8rem}
+.item{border:1px solid #dbe6f3;border-radius:14px;padding:1rem;margin-bottom:1rem;display:grid;grid-template-columns:110px 1fr;gap:1rem}
+.item img{width:110px;height:90px;object-fit:cover;border-radius:8px;background:#eef6ff}
+.checks{display:flex;gap:1rem;flex-wrap:wrap;margin-top:.4rem}.checks label{display:flex;gap:.3rem;margin:0;font-weight:500;color:#0d1b2e}.checks input{width:auto}
+button{background:#0077ff;color:#fff;border:0;padding:.7rem 1.2rem;border-radius:999px;font-weight:700;cursor:pointer}
+button.ghost{background:#fff;color:#0077ff;border:2px solid #0077ff}button.del{background:#ff4d4f;padding:.4rem .9rem;margin-top:.6rem}
+.bar{position:sticky;top:0;background:#fff;padding:1rem 0;display:flex;gap:.8rem;flex-wrap:wrap;border-bottom:1px solid #dbe6f3;z-index:2}
+@media(max-width:600px){.item{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<h1>TSK SALTS website editor</h1>
+<p class="note">Edit the details below, then press <b>Download products.js</b> and replace the old file in the <b>js</b> folder.</p>
+<div class="bar"><button onclick="download()">Download products.js</button><button class="ghost" onclick="addProduct()">+ Add product</button><button class="ghost" onclick="window.open('index.html')">Open website</button></div>
+
+<h2>Home page text</h2>
+<label>Big heading</label><input id="heroTitle">
+<label>Text under heading</label><textarea id="heroText" rows="3"></textarea>
+
+<h2>Contact details</h2>
+<div class="row" id="contact"></div>
+
+<h2>Products</h2>
+<p class="note">For photos: put the picture in the <b>images</b> folder, then pick it here – the name is filled in for you.</p>
+<div id="list"></div>
+
+<script src="js/products.js"></script>
+<script>
+const GRADES = SITE.grades.map(g => g.name);
+const esc = s => String(s).replace(/"/g,"&quot;");
+heroTitle.value = SITE.hero.title; heroText.value = SITE.hero.text;
+contact.innerHTML = Object.entries(SITE.contact).map(([k,v]) =>
+  `<div><label>${k}${k==="whatsapp"?" (91 + number)":""}</label><input data-k="${k}" value="${esc(v)}"></div>`).join("");
+
+function draw(){
+  list.innerHTML = PRODUCTS.map((p,i) => `
+  <div class="item">
+    <div><img src="${esc(p.image)}" onerror="this.style.opacity=.3"><label>Change photo</label><input type="file" accept="image/*" onchange="pick(${i},this)"></div>
+    <div>
+      <div class="row">
+        <div><label>Category</label><select onchange="PRODUCTS[${i}].category=this.value">${CATEGORIES.map(c=>`<option value="${c.id}" ${c.id===p.category?"selected":""}>${c.name}</option>`).join("")}</select></div>
+        <div><label>Name</label><input value="${esc(p.name)}" oninput="PRODUCTS[${i}].name=this.value"></div>
+        <div><label>Size</label><input value="${esc(p.size)}" oninput="PRODUCTS[${i}].size=this.value"></div>
+        <div><label>Weight of 1 unit (kg)</label><input type="number" step="0.5" value="${p.kg||0}" oninput="PRODUCTS[${i}].kg=+this.value"></div>
+        <div><label>Packet type</label><input value="${esc(p.pack)}" oninput="PRODUCTS[${i}].pack=this.value"></div>
+      </div>
+      <label>Photo file</label><input value="${esc(p.image)}" oninput="PRODUCTS[${i}].image=this.value">
+      <div class="checks">${GRADES.map(g=>`<label><input type="checkbox" ${p.grades.includes(g)?"checked":""} onchange="toggle(${i},'${g}',this.checked)">${g}</label>`).join("")}</div>
+      <button class="del" onclick="if(confirmDel(${i}))draw()">Delete</button>
+    </div>
+  </div>`).join("");
+}
+function pick(i,el){ const f=el.files[0]; if(!f) return; PRODUCTS[i].image="images/"+f.name; draw(); }
+function toggle(i,g,on){ const a=PRODUCTS[i].grades; on ? a.includes(g)||a.push(g) : a.splice(a.indexOf(g),1); }
+function confirmDel(i){ PRODUCTS.splice(i,1); return true; }
+function addProduct(){ PRODUCTS.push({category:CATEGORIES[0].id,name:"New product",size:"1 kg",kg:1,pack:"Packet",image:"images/new.jpg",grades:[]}); draw(); scrollTo(0,document.body.scrollHeight); }
+
+function download(){
+  SITE.hero.title = heroTitle.value; SITE.hero.text = heroText.value;
+  document.querySelectorAll("#contact input").forEach(x => SITE.contact[x.dataset.k] = x.value.trim());
+  const txt = "/* TSK SALTS website content – made with admin.html */\n\n" +
+    "const SITE = " + JSON.stringify(SITE,null,2) + ";\n\n" +
+    "const CATEGORIES = " + JSON.stringify(CATEGORIES,null,2) + ";\n\n" +
+    "const PRODUCTS = " + JSON.stringify(PRODUCTS,null,2) + ";\n";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([txt],{type:"text/javascript"}));
+  a.download = "products.js"; a.click();
+}
+draw();
+</script>
+</body>
+</html>

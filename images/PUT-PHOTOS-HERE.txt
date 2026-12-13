@@ -1,0 +1,5 @@
+Put your packet photos in this folder using these names (or change the names in js/products.js):
+free-flow-1kg.jpg, iodised-crystal-1kg.jpg, crystal-lamination-1kg.jpg, fine-powder-1kg.jpg,
+asr-yellow-1kg.jpg, asr-roller-half-kg.jpg, crystal-25kg.jpg, crystal-50kg.jpg,
+fine-powder-25kg.jpg, fine-powder-50kg.jpg, gypsum.jpg
+Until a photo is added, the site shows a blue crystal placeholder.
